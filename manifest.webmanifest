@@ -1,0 +1,17 @@
+{
+  "name": "水豚打工記｜英文故事社",
+  "short_name": "水豚打工記",
+  "lang": "zh-Hant-TW",
+  "description": "跟著阿栗和皮蛋讀中英短篇，點一下聽單字、片語與用法。",
+  "start_url": "./index.html",
+  "scope": "./",
+  "id": "./",
+  "display": "standalone",
+  "background_color": "#f7f4e9",
+  "theme_color": "#166352",
+  "icons": [
+    {"src":"capy-192.png","type":"image/png","sizes":"192x192","purpose":"any"},
+    {"src":"capy-512.png","type":"image/png","sizes":"512x512","purpose":"any"},
+    {"src":"maskable.png","type":"image/png","sizes":"512x512","purpose":"maskable"}
+  ]
+}
