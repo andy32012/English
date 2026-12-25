@@ -1,6 +1,6 @@
 // Local-first browser edition. Each build has an independent cache, paths stay within its own scope.
 'use strict'
-const here=self.registration.scope, root=new URL(here), prefix='capy-'+root.pathname+':', version=prefix+'c3903b21b1d8c9177b'
+const here=self.registration.scope, root=new URL(here), prefix='capy-'+root.pathname+':', version=prefix+'8b037f05b76df89e92'
 const staticFiles=["CMU-LICENSE.txt", "book.js", "capy-192.png", "capy-512.png", "cloud.js", "game1.png", "game10.png", "game11.png", "game12.png", "game13.png", "game14.png", "game15.png", "game16.png", "game2.png", "game3.png", "game4.png", "game5.png", "game6.png", "game7.png", "game8.png", "game9.png", "icon.png", "icon.svg", "index.html", "life.png", "manifest.webmanifest", "maskable.png", "reader.js", "study.js", "style.css", "town.png"]
 const uri=s=>new URL(s,here).href
 self.addEventListener('install',e=>e.waitUntil((async()=>{
