@@ -28,7 +28,7 @@ main{margin-top:20px}
 .aside{position:sticky;top:16px;display:grid;gap:16px}
 .cover{padding:12px 12px 20px;overflow:hidden}
 .art{padding:0;display:block;border-radius:15px;width:100%;aspect-ratio:1.5;position:relative;background-color:var(--soft);background-repeat:no-repeat;background-size:202% 303%;overflow:hidden}
-.map1{background-image:url('town.png')}.map2{background-image:url('life.png')}
+.map1{background-image:url('town.webp')}.map2{background-image:url('life.webp')}
 .art .expand{position:absolute;bottom:12px;right:12px;color:white;background:#142c2da8;display:grid;place-items:center;width:33px;height:33px;border-radius:10px}
 .art .expand svg{width:18px;height:18px}
 .caption{padding:19px 10px 2px}.eyebrow{font-size:13px;font-weight:800;letter-spacing:.09em;color:var(--brand);text-transform:uppercase}

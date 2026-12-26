@@ -106,7 +106,7 @@ function dismiss(){if(modal.open){clearToast();modal.close()}stop();focusId=-1;$
 modal.addEventListener('cancel',e=>{e.preventDefault();dismiss()})
 modal.addEventListener('click',e=>{if(e.target===modal){let b=modal.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)dismiss()}})
 function art(lesson,action='',label=''){
-  const n=lesson.c, k=lesson.art?lesson.art[1]:(n-1)%6, cls='art map'+(n>6?2:1), image=lesson.art?`background-image:url('${lesson.art[0]}.png');--ratio:${lesson.art[2]||1.5};aspect-ratio:var(--ratio);`:'', attr=`style="${image}background-position:${k%2?99.6:.4}% ${[.22,50,99.78][Math.floor(k/2)]}%" aria-label="${esc(label||themes[n])}"`
+  const n=lesson.c, k=lesson.art?lesson.art[1]:(n-1)%6, cls='art map'+(n>6?2:1), image=lesson.art?`background-image:url('${lesson.art[0]}.webp');--ratio:${lesson.art[2]||1.5};aspect-ratio:var(--ratio);`:'', attr=`style="${image}background-position:${k%2?99.6:.4}% ${[.22,50,99.78][Math.floor(k/2)]}%" aria-label="${esc(label||themes[n])}"`
   return action?btn(action,`<span class="expand">${icon('expand')}</span>`,cls,attr):`<span class="${cls}" role="img" ${attr}></span>`
 }
 // Keep one playback element so mobile browsers can play a sequence after a single tap.
