@@ -48,7 +48,7 @@ main{margin-top:20px}
 .barline .readcount{font-size:14px;font-weight:650;color:var(--muted);white-space:nowrap}
 .article{font-size:var(--font);line-height:2.03;padding:24px 0 28px;letter-spacing:.038em;line-break:strict;overflow-wrap:anywhere}
 .article p+p{margin-top:.8em}.article .token{display:inline;font:750 1.055em/1.45 "Segoe UI",Arial,sans-serif;letter-spacing:.005em;position:relative;padding:.04em .15em .07em;min-height:0;margin:0 .075em;vertical-align:baseline;border-radius:.24em;color:var(--word);background:linear-gradient(transparent 66%,var(--under) 66% 93%,transparent 93%);-webkit-box-decoration-break:clone;box-decoration-break:clone;white-space:normal;text-align:left}
-.article .token.old{color:var(--old);background-image:linear-gradient(transparent 66%,var(--oldbg) 66% 93%,transparent 93%)}
+.keep{white-space:nowrap}.article .keep .token{white-space:normal;max-width:calc(100% - 2.5em)}.article .token.old{color:var(--old);background-image:linear-gradient(transparent 66%,var(--oldbg) 66% 93%,transparent 93%)}
 .article .token.active,.article .token:hover,.article .token.playing,.playing{color:#2b372f!important;background:var(--gold)!important}
 .article .token.cn{font:inherit;letter-spacing:inherit;color:var(--ink);background:none;padding:0;margin:0;border-bottom:1px dashed var(--muted)}
 

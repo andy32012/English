@@ -31,9 +31,9 @@ const files=new Map([
  ["life.webp","853cd3049c26"],
  ["manifest.webmanifest","813da0e18105"],
  ["maskable.png","fcd8c3f71127"],
- ["reader.js","8b1993f847fc"],
+ ["reader.js","a655f9a5d6d9"],
  ["study.js","4f8a57030ff6"],
- ["style.css","f0c55e2e6a80"],
+ ["style.css","57d21fc045df"],
  ["town.webp","b23682dcbeec"]
 ])
 // An audio file gets a new name whenever its sound changes, so a stored one stays valid across updates.
