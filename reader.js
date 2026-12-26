@@ -198,7 +198,8 @@ function paragraphs(l){
   flush()
   const out=[],k=Math.max(1,Math.round(sentences.length/3.25))
   for(let i=0;i<k;i++)out.push(sentences.slice(Math.round(i*sentences.length/k),Math.round((i+1)*sentences.length/k)).join(''))
-  return '<p>'+out.join('</p><p>')+'</p>'
+  // Browsers may break the line on either side of a button, so hold a word and its punctuation together.
+  return ('<p>'+out.join('</p><p>')+'</p>').replace(/([「『（《]*)(<button.*?<\/button>)([」』）》，。！？、；：…]*)/g,(all,open,word,close)=>open||close?'<span class="keep">'+all+'</span>':all)
 }
 function reviewBar(){
   const n=Study.review(state).length
