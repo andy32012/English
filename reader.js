@@ -106,7 +106,7 @@ function dismiss(){if(modal.open){clearToast();modal.close()}stop();focusId=-1;$
 modal.addEventListener('cancel',e=>{e.preventDefault();dismiss()})
 modal.addEventListener('click',e=>{if(e.target===modal){let b=modal.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)dismiss()}})
 function art(lesson,action='',label=''){
-  const n=lesson.c, k=lesson.art?lesson.art[1]:(n-1)%6, cls='art map'+(n>6?2:1), image=lesson.art?`background-image:url('${lesson.art[0]}.png');--ratio:${lesson.art[2]||1.5};aspect-ratio:var(--ratio);`:'', attr=`style="${image}background-position:${k%2?99.6:.4}% ${[.22,50,99.78][Math.floor(k/2)]}%" aria-label="${esc(label||themes[n])}"`
+  const n=lesson.c, k=lesson.art?lesson.art[1]:(n-1)%6, cls='art map'+(n>6?2:1), image=lesson.art?`background-image:url('${lesson.art[0]}.webp');--ratio:${lesson.art[2]||1.5};aspect-ratio:var(--ratio);`:'', attr=`style="${image}background-position:${k%2?99.6:.4}% ${[.22,50,99.78][Math.floor(k/2)]}%" aria-label="${esc(label||themes[n])}"`
   return action?btn(action,`<span class="expand">${icon('expand')}</span>`,cls,attr):`<span class="${cls}" role="img" ${attr}></span>`
 }
 // Keep one playback element so mobile browsers can play a sequence after a single tap.
@@ -200,6 +200,10 @@ function paragraphs(l){
   for(let i=0;i<k;i++)out.push(sentences.slice(Math.round(i*sentences.length/k),Math.round((i+1)*sentences.length/k)).join(''))
   return '<p>'+out.join('</p><p>')+'</p>'
 }
+function reviewBar(){
+  const n=Study.review(state).length
+  return n?btn('start:due',icon('quiz')+`<b class="fill">今天有 ${n} 個字要複習</b>開始`+icon('next'),'reviewbar tint'):''
+}
 function reader(){
   const idx=state.at,l=L[idx], ids=l.n.concat(l.r),number=Number(l.id.split('.')[1]),done=has('done',idx),saved=has('saves',idx)
   const cover=`<section class="cover panel">
@@ -208,7 +212,7 @@ function reader(){
   <h1>${esc(l.h)}</h1><div class="flex wrap">${meta(l.n.length+(l.x?' 新片語':' 新字'))+(l.r.length?meta(l.r.length+' 複習','rev'):'')+(done?meta('已讀','neutral'):'')}</div></div></section>`
   const deck=`<section class="panel deck"><div class="flex between"><h3>${l.x?'本篇片語':'本篇單字'}</h3>${btn('lessonquiz',icon('quiz')+'練一下','mini tint')}</div>
   <div class="words">${ids.map(i=>btn('card:'+i,esc(C[i].w),(l.r.includes(i)?'old ':'')+(has('seen',i)?'checked':''),'data-id="'+i+'" lang="en"')).join('')}</div></section>`
-  root.innerHTML=`<div class="readwrap"><div class="reader"><aside class="aside">${cover}${deck}</aside>
+  root.innerHTML=`<div class="readwrap"><div id="review">${reviewBar()}</div><div class="reader"><aside class="aside">${cover}${deck}</aside>
   <div class="sheet"><div class="barline"><div class="flex">
   ${btn('levels','Level '+l.l+icon('down'),'tint levelpick')}
   ${btn('library',number+' / '+groups[l.l].length,'readcount','title="切換篇章"')}
@@ -245,7 +249,7 @@ function editHint(i){
 // Build the index once. All snippets use the same story text as the reader.
 const appearances=Array.from({length:cardIds.length},()=>[])
 L.forEach((l,n)=>{for(const i of [...l.n,...l.r])appearances[i].push(n)})
-function sentenceAround(l,id){
+function sentenceAround(l,id,shown=esc(C[id].w)){
   const seq=l.b,mid=seq.indexOf(id)
   let start='',end=''
   for(let i=mid-1;i>=0;i--){
@@ -262,7 +266,7 @@ function sentenceAround(l,id){
     if(last){end+=last[0];break}
     end+=part
   }
-  return esc(start.trimStart())+'<mark lang="en">'+esc(C[id].w)+'</mark>'+esc(end.trimEnd())
+  return esc(start.trimStart())+'<mark lang="en">'+shown+'</mark>'+esc(end.trimEnd())
 }
 function storyLines(id){
   const indices=appearances[id]
@@ -475,7 +479,7 @@ function studyTags(i){
 function studyControl(i){
   const v=state.study[i], known=v?.[5]>0, dt=Study.localDate
   const lines=[['初次學習',v?.[0]],['最近讀過',v?.[1]],['最近查過',v?.[2]],['最近答對',v?.[3]],['最近答錯',v?.[4]],[known?'標為學會':'改回練習',Math.abs(v?.[5]||0)],['下次複習',state.memory[i]?.[1]]]
-  const history=lines.filter(a=>a[1]).map(([name,t])=>'<div class="flex between"><span>'+name+'</span><b>'+(name==='下次複習'&&t<=Date.now()?'現在可複習':dt(t))+'</b></div>').join('')
+  const history=lines.filter(a=>a[1]).map(([name,t])=>'<div class="flex between"><span>'+name+'</span><b>'+(name==='下次複習'&&Study.ready(t)?'現在可複習':dt(t))+'</b></div>').join('')
   return '<div class="studybar"><div class="flex between"><div><b>'+(known?'已學會':'還在學')+'</b><small>'+(v?.[0]===1?'先前紀錄':v?.[0]?'初次學習 '+dt(v[0]):'')+'</small></div>'+
     btn('master:'+i,icon(known?'refresh':'check')+(known?'再練習':'我學會了'),known?'outline':'tint','aria-pressed="'+known+'"')+'</div>'+
     '<details><summary>學習紀錄</summary><div class="studylog">'+history+'</div><small>讀過、查過或答題都會留下紀錄。「我學會了」由你自己勾選。遇到忘記的字，按「再練習」即可取消。</small></details></div>'
@@ -520,18 +524,45 @@ function merge(){
 
 const shuffle=list=>{let r=list.slice();for(let i=r.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]]}return r}
 function practice(){
-  const due=Object.keys(state.memory).filter(i=>state.memory[i][1]<=Date.now()).length
+  const due=Study.review(state).length
   const l=L[state.at]
-  root.innerHTML=`<section class="panel qpanel stack">${head('單字小測驗','看英文或聽發音，選出文中的意思。')}
-  <div class="chip">${btn('kind:0','看字選義','selected fill')+btn('kind:1','聽音選義','outline fill')}</div>
-  ${[['lesson','目前這篇',l.h],['due','到期複習',due+' 個'],['learnt','學過的字',Object.keys(state.study).length+' 個'],['master','已學會',studySummary().master+' 個'],['star','星號收藏',state.stars.length+' 個'],['seen','查過的字',state.seen.length+' 個'],['done','已讀故事','讀過的新字'],['level','Level '+lv,'隨機 10 題'],['phrase','Level '+lv+' 片語','隨機 10 題']].map(([k,t,d])=>btn('start:'+k,`<span class="fill">${t}</span><small>${esc(d)}</small>`+icon('next'),'choice')).join('')}
-  <small>答錯的字會留在「需要加強」並可立即重練。到期後答對，會依熟悉度隔 1、3、7、14、30、60 天再複習。提早多練不會把日期往後推。</small></section>`
+  root.innerHTML=`<section class="panel qpanel stack">${head('單字小測驗','選出文中的意思，或自己把英文拼出來。')}
+  <div class="chip">${btn('kind:0','看字選義','selected fill')+btn('kind:1','聽音選義','outline fill')+btn('kind:2','聽音拼字','outline fill')}</div>
+  ${[['lesson','目前這篇',l.h],['due','今天複習',due+' 個'],['learnt','學過的字',Object.keys(state.study).length+' 個'],['master','已學會',studySummary().master+' 個'],['star','星號收藏',state.stars.length+' 個'],['seen','查過的字',state.seen.length+' 個'],['done','已讀故事','讀過的新字'],['level','Level '+lv,'隨機 10 題'],['phrase','Level '+lv+' 片語','隨機 10 題']].map(([k,t,d])=>btn('start:'+k,`<span class="fill">${t}</span><small>${esc(d)}</small>`+icon('next'),'choice')).join('')}
+  <small>讀過或查過的字，隔天起會排進「今天複習」，一天補到 ${Study.dayGoal} 個。答錯的字會留在「需要加強」並可立即重練。到期後答對，會依熟悉度隔 1、3、7、14、30、60 天再複習。提早多練不會把日期往後推。</small></section>`
 }
+// The kinds are 0 for reading a word, 1 for hearing it and 2 for spelling it.
 let kind=0
+const letters=t=>t.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g,'')
+// Spelling leaves one gap in the story sentence. In a phrase only the core word is missing, in the form used there.
+function missing(c){
+  const core=letters(c.focus||c.b),words=c.w.split(' ')
+  const near=w=>{
+    const t=letters(w)
+    let n=0
+    while(n<t.length&&t[n]===core[n])n++
+    return t===core?99:t.includes(core)?50:n
+  }
+  return words.length>1?words.reduce((a,b)=>near(b)>near(a)?b:a):c.w
+}
+function gapped(c){
+  const word=letters(missing(c))
+  return c.w.split(' ').map(w=>{
+    if(letters(w)!==word)return esc(w)
+    // The first letter stays, except in words too short for a clue.
+    let clue=word.length>2
+    return '<span class="gap">'+esc(w.replace(/[\p{L}\p{N}]/gu,ch=>clue?(clue=false,ch):'_'))+'</span>'
+  }).join(' ')
+}
+function spelled(c,typed){
+  const word=missing(c),same=letters(word)===letters(c.b)
+  // Another spelling of the same word, such as disc for disk, is right as well.
+  return [word,c.w,...(c.forms||[]).filter(f=>same&&f.ipa===c.bipa).map(f=>f.w)].some(w=>letters(w)===letters(typed))
+}
 function startQuiz(src){
-  const l=L[state.at],due=cardIds.filter(i=>state.memory[i]&&state.memory[i][1]<=Date.now())
-  let pool=({lesson:[...l.n,...l.r],learnt:cardIds.filter(i=>state.study[i]),master:cardIds.filter(i=>state.study[i]?.[5]>0),star:state.stars,due,seen:state.seen,done:state.done.flatMap(i=>L[i].n),level:cardIds.filter(i=>C[i].l===lv&&!C[i].x),phrase:cardIds.filter(i=>C[i].l===lv&&C[i].x),wrong:quiz?.wrong})[src]||[]
-  if(!pool.length){toast(src==='due'?'現在沒有到期的字，先讀篇故事吧。':'這組還沒有單字，先到故事裡看看。');return}
+  const l=L[state.at]
+  let pool=({lesson:[...l.n,...l.r],learnt:cardIds.filter(i=>state.study[i]),master:cardIds.filter(i=>state.study[i]?.[5]>0),star:state.stars,due:Study.review(state),seen:state.seen,done:state.done.flatMap(i=>L[i].n),level:cardIds.filter(i=>C[i].l===lv&&!C[i].x),phrase:cardIds.filter(i=>C[i].l===lv&&C[i].x),wrong:quiz?.wrong})[src]||[]
+  if(!pool.length){toast(src==='due'?'今天沒有要複習的字，先讀篇故事吧。':'這組還沒有單字，先到故事裡看看。');return}
   stop()
   const ids=shuffle(pool).slice(0,['lesson','wrong'].includes(src)?pool.length:10)
   const lesson=src==='lesson'?state.at:src==='wrong'?quiz?.lesson:undefined
@@ -542,9 +573,11 @@ function question(){
   const lookup=id=>reading(id,q.lesson)
   q.lock=false
   if(q.idx===q.ids.length){
+    const left=Study.review(state).length
     root.innerHTML=`<section class="panel qpanel stack center">${art(L[C[q.ids[0]].s])}
     <div class="eyebrow">這一輪完成了</div><h1>${q.ids.length-q.wrong.length} / ${q.ids.length} 答對</h1>
     ${q.wrong.length?`<div class="words flex wrap">${q.wrong.map(id=>btn('card:'+id,C[id].w,'tint')).join('')}</div>${btn('start:wrong','再練答錯的字','pri')}`:'<p>全部答對，今天的默契滿分！</p>'}
+    ${left?btn('start:due',`今天還有 ${left} 個字要複習`+icon('next'),q.wrong.length?'tint':'pri'):''}
     ${btn('home','回到故事','outline')+btn('quiz','選其他測驗','quiet')}</section>`
     return
   }
@@ -561,29 +594,52 @@ function question(){
     }))options.push(id)
     if(options.length===4)break
   }
-  q.opts=shuffle(options)
+  q.opts=kind===2?[]:shuffle(options)
   root.innerHTML=`<section class="panel qpanel stack"><div class="flex between"><b>第 ${q.idx+1} / ${q.ids.length} 題</b>${btn('quiz','結束練習','mini quiet')}</div>
   <div class="progress"><i style="width:${100*(q.idx+1)/q.ids.length}%"></i></div>
-  <div class="center stack"><small>〈${esc(L[c.s].h)}〉中，${kind?'聽到的':'這個'}英文是什麼意思？</small>
-  ${kind?'':`<h2 class="qitem" lang="en">${esc(c.w)}</h2>`}
+  <div class="center stack"><small>〈${esc(L[c.s].h)}〉中，${kind===2?'空格要填哪個英文？':(kind?'聽到的':'這個')+'英文是什麼意思？'}</small>
+  ${kind===2?`<p class="cloze">${sentenceAround(L[c.s],i,gapped(c))}</p><div class="definition">${meta(c.w.includes(' ')?'片語':pos[c.p])}${esc(c.z)}</div>`:kind?'':`<h2 class="qitem" lang="en">${esc(c.w)}</h2>`}
   <div class="flex" style="justify-content:center">${btn('speak:'+i,icon('volume')+'聽發音','tint')+btn('slow:'+i,icon('slow')+'慢速','outline')}</div></div>
-  <div class="stack sm">${q.opts.map((x,j)=>btn('answer:'+x,`<span class="badge neutral">${'ABCD'[j]}</span>${esc(lookup(x).z)}`,'choice')).join('')}</div><div id="feedback" aria-live="polite"></div></section>`
+  ${kind===2?`<div class="flex"><input id="spell" type="text" lang="en" class="fill" aria-label="拼出空格裡的英文" placeholder="拼出英文" maxlength="48" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="done">${btn('spell','確認','pri')}</div>${btn('forgot','想不起來','mini quiet')}`:
+  `<div class="stack sm">${q.opts.map((x,j)=>btn('answer:'+x,`<span class="badge neutral">${'ABCD'[j]}</span>${esc(lookup(x).z)}`,'choice')).join('')}</div>`}<div id="feedback" aria-live="polite"></div></section>`
   if(kind)say(i)
+  const e=$('#spell')
+  if(e){
+    // Cancelling the key press keeps the same Enter from also pressing the next button.
+    e.addEventListener('keydown',k=>{if(k.key==='Enter'&&!k.isComposing&&k.keyCode!==229){k.preventDefault();spell()}})
+    e.focus({preventScroll:true})
+  }
 }
 function answer(x){
   const q=quiz;if(!q||q.lock||!q.opts.includes(x))return
+  const i=q.ids[q.idx]
+  for(const b of $$('.choice')){b.disabled=true;const id=+b.dataset.do.split(':')[1];if(id===i)b.classList.add('good');else if(id===x)b.classList.add('bad')}
+  grade(x===i)
+}
+function spell(){
+  const q=quiz,e=$('#spell');if(!q||q.lock||!e)return
+  if(!letters(e.value)){toast('先拼出英文。忘記了就按「想不起來」。');e.focus();return}
+  grade(spelled(reading(q.ids[q.idx],q.lesson),e.value))
+}
+function grade(correct){
+  const q=quiz;if(!q||q.lock)return
   stop()
-  q.lock=true;const i=q.ids[q.idx],c=reading(i,q.lesson),correct=x===i
+  q.lock=true;const i=q.ids[q.idx],c=reading(i,q.lesson),e=$('#spell')
   if(!correct)q.wrong.push(i)
   const past=state.memory[i],answered=Math.max(Date.now(),(past?.[2]||0)+1)
   // Extra practice before the due date keeps the current interval. Only a due review moves it on.
-  const early=correct&&past?.[0]>0&&past[1]>answered
+  const early=correct&&past?.[0]>0&&!Study.ready(past[1],answered)
   const streak=correct?early?past[0]:Math.min(6,(past?.[0]||0)+1):0
   Study.note(state,i,correct?3:4,answered)
   state.memory[i]=[streak,early?past[1]:answered+[0,1,3,7,14,30,60][streak]*86400000,answered];save()
-  for(const b of $$('.choice')){b.disabled=true;const id=+b.dataset.do.split(':')[1];if(id===i)b.classList.add('good');else if(id===x)b.classList.add('bad')}
+  if(e){
+    e.classList.add(correct?'good':'bad')
+    for(const b of [e,$('[data-do=spell]'),$('[data-do=forgot]')])b.disabled=true
+    $('.cloze mark').textContent=c.w
+  }
   $('#feedback').innerHTML=`<div class="example stack sm"><b>${correct?'答對了':'再記一次'} · ${esc(c.w)}　${esc(c.z)}</b><div>${esc(c.e)}　${esc(c.t)}</div>
   <div class="flex">${btn('card:'+i,'查看字卡','outline')+btn('advance',q.idx+1===q.ids.length?'看結果':'下一題','pri fill')}</div></div>`
+  if(e)$('[data-do=advance]').focus({preventScroll:true})
   $('#feedback').scrollIntoView({block:'nearest'})
 }
 function resetFilters(){allLevels=false;filter='';query='';theme=0;page=0;initial=''}
@@ -676,6 +732,8 @@ async function action(code){
     case 'kind':kind=i;$$('[data-do^="kind:"]').forEach(b=>{b.classList.toggle('selected',b.dataset.do===code);b.classList.toggle('outline',b.dataset.do!==code)});break
     case 'start':startQuiz(arg);break
     case 'answer':answer(i);break
+    case 'spell':spell();break
+    case 'forgot':grade(false);break
     case 'advance':if(quiz?.lock){stop();quiz.idx++;question();scrollTo(0,0)}break
   }
 }
@@ -691,7 +749,11 @@ document.addEventListener('keydown',e=>{
   if(quiz&&!quiz.lock&&quiz.idx<quiz.ids.length&&/^[1-4]$/.test(e.key))answer(quiz.opts[+e.key-1])
 })
 window.capyBack=()=>{if(modal.open)dismiss();else if(view!=='home')nav('home');else return false;return true}
-document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){stop();return}
+  // An app left open overnight has a new list in the morning.
+  const e=$('#review');if(e)e.innerHTML=reviewBar()
+})
 if(location.protocol!=='file:'){
   const webLink=document.createElement('link');webLink.rel='manifest';webLink.href='./manifest.webmanifest';document.head.append(webLink)
 }

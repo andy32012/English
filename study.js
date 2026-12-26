@@ -90,7 +90,21 @@ const Study=(()=>{
       default:return false
     }
   }
-  return {init,hydrate,note,read,edit,last,combine,localDate,fits,ts}
+  // A word is ready from the morning of its due day, whatever hour it was last answered.
+  const ready=(t,now=Date.now())=>t<new Date(now).setHours(24,0,0,0)
+  // Today's list holds every word that is ready, then words met on an earlier day and never tested.
+  // The second group only fills the day up to a goal, so a long reading streak cannot pile up. Looked-up words go first.
+  const dayGoal=20
+  function review(s,now=Date.now()){
+    const today=new Date(now).setHours(0,0,0,0),rows=Object.entries(s.study)
+    const due=Object.keys(s.memory).filter(i=>ready(s.memory[i][1],now))
+    const tested=rows.filter(([,v])=>Math.max(v[3],v[4])>=today).length
+    const met=v=>Math.max(v[1],v[2])
+    const fresh=rows.filter(([i,v])=>!s.memory[i]&&v[5]<=0&&v[0]<today)
+      .sort(([,a],[,b])=>!!b[2]-!!a[2]||met(b)-met(a)).map(([i])=>i)
+    return [...due,...fresh.slice(0,Math.max(0,dayGoal-tested-due.length))].map(Number)
+  }
+  return {init,hydrate,note,read,edit,last,combine,localDate,fits,ready,review,dayGoal,ts}
 })()
 
 

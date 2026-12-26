@@ -1,19 +1,68 @@
-// Local-first browser edition. Each build has an independent cache, paths stay within its own scope.
+// Local-first browser edition. Paths stay within this edition's own scope.
+// Each file is stored under a tag made from its content, so an update downloads only the files that changed.
+// After changing any file of the site, run: python tools/update_sw.py
 'use strict'
-const here=self.registration.scope, root=new URL(here), prefix='capy-'+root.pathname+':', version=prefix+'a7e2179a1e45f41b9a'
-const staticFiles=["CMU-LICENSE.txt", "book.js", "capy-192.png", "capy-512.png", "cloud.js", "game1.png", "game10.png", "game11.png", "game12.png", "game13.png", "game14.png", "game15.png", "game16.png", "game2.png", "game3.png", "game4.png", "game5.png", "game6.png", "game7.png", "game8.png", "game9.png", "icon.png", "icon.svg", "index.html", "life.png", "manifest.webmanifest", "maskable.png", "reader.js", "study.js", "style.css", "town.png"]
-const uri=s=>new URL(s,here).href
+const here=self.registration.scope, root=new URL(here), prefix='capy-'+root.pathname+':', store=prefix+'files'
+const files=new Map([
+ ["CMU-LICENSE.txt","bd4ce8e44170"],
+ ["book.js","a67cfa0510fb"],
+ ["capy-192.png","210d738adba2"],
+ ["capy-512.png","d3f71a6f7dd4"],
+ ["cloud.js","cf06adc346a6"],
+ ["game1.webp","d45eb5c7ff7d"],
+ ["game10.webp","a7bfe70ab6fb"],
+ ["game11.webp","fd7c2dfc3800"],
+ ["game12.webp","972cc54fac90"],
+ ["game13.webp","5d9e62652d9b"],
+ ["game14.webp","4895d6a53c62"],
+ ["game15.webp","d94ce4b3e24b"],
+ ["game16.webp","88c924543c68"],
+ ["game2.webp","c7883731c812"],
+ ["game3.webp","dfb9bf7da983"],
+ ["game4.webp","f4d40cf7706c"],
+ ["game5.webp","99aeb4e4b978"],
+ ["game6.webp","19ebf3876454"],
+ ["game7.webp","1d182f3eac6c"],
+ ["game8.webp","131a8d81fb5f"],
+ ["game9.webp","45240dcec091"],
+ ["icon.png","ea5d2c23825e"],
+ ["icon.svg","569967613b6f"],
+ ["index.html","64717c8ba107"],
+ ["life.webp","853cd3049c26"],
+ ["manifest.webmanifest","813da0e18105"],
+ ["maskable.png","fcd8c3f71127"],
+ ["reader.js","8b1993f847fc"],
+ ["study.js","4f8a57030ff6"],
+ ["style.css","f0c55e2e6a80"],
+ ["town.webp","b23682dcbeec"]
+])
+// An audio file gets a new name whenever its sound changes, so a stored one stays valid across updates.
+const sound=/^audio\/[0-9a-f]{2}\/[0-9a-f]{16}\.mp3$/
+const nameOf=url=>new URL(url).pathname.slice(root.pathname.length)
+const keyOf=s=>new URL(s,here).href+(files.has(s)?'?'+files.get(s):'')
 self.addEventListener('install',e=>e.waitUntil((async()=>{
- const bag=await caches.open(version)
- await bag.addAll(staticFiles.map(s=>new Request(uri(s),{cache:'reload'})))
+ const bag=await caches.open(store)
+ await Promise.all([...files.keys()].map(async s=>{
+   const url=keyOf(s)
+   if(await bag.match(url))return
+   // The app needs all of its code. A picture that fails here is fetched again when it is shown.
+   try{
+     const ans=await fetch(url)
+     if(ans.status!==200)throw Error(s)
+     await bag.put(url,ans)
+   }catch(err){if(!s.endsWith('.webp'))throw err}
+ }))
  await self.skipWaiting()
 })()))
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
- for(const n of await caches.keys())if(n.startsWith(prefix)&&n!==version)await caches.delete(n)
+ // Earlier editions kept one complete cache per build.
+ for(const n of await caches.keys())if(n.startsWith(prefix)&&n!==store)await caches.delete(n)
+ const bag=await caches.open(store),current=new Set([...files.keys()].map(keyOf))
+ for(const r of await bag.keys())if(!current.has(r.url)&&!sound.test(nameOf(r.url)))await bag.delete(r)
  await self.clients.claim()
 })()))
 async function fromBook(req,s){
- const bag=await caches.open(version),url=uri(s)
+ const bag=await caches.open(store),url=keyOf(s)
  let ans=await bag.match(url)
  if(!ans){
    ans=await fetch(url,{credentials:'same-origin'})
@@ -28,7 +77,10 @@ async function fromBook(req,s){
 self.addEventListener('fetch',e=>{
  const u=new URL(e.request.url)
  if(u.origin!==root.origin||!u.href.startsWith(here)||e.request.method!=='GET')return
- const s=u.pathname.slice(root.pathname.length)||'index.html'
- if(!staticFiles.includes(s)&&!/^audio\/[0-9a-f]{2}\/[0-9a-f]{16}\.mp3$/.test(s))return
+ let s=nameOf(u.href)||'index.html'
+ // A page opened before the artwork became WebP still asks for the .png names.
+ const drawn=s.replace(/\.png$/,'.webp')
+ if(!files.has(s)&&files.has(drawn))s=drawn
+ if(!files.has(s)&&!sound.test(s))return
  e.respondWith(fromBook(e.request,s))
 })
