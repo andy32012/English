@@ -200,6 +200,10 @@ function paragraphs(l){
   for(let i=0;i<k;i++)out.push(sentences.slice(Math.round(i*sentences.length/k),Math.round((i+1)*sentences.length/k)).join(''))
   return '<p>'+out.join('</p><p>')+'</p>'
 }
+function reviewBar(){
+  const n=Study.review(state).length
+  return n?btn('start:due',icon('quiz')+`<b class="fill">今天有 ${n} 個字要複習</b>開始`+icon('next'),'reviewbar tint'):''
+}
 function reader(){
   const idx=state.at,l=L[idx], ids=l.n.concat(l.r),number=Number(l.id.split('.')[1]),done=has('done',idx),saved=has('saves',idx)
   const cover=`<section class="cover panel">
@@ -208,7 +212,7 @@ function reader(){
   <h1>${esc(l.h)}</h1><div class="flex wrap">${meta(l.n.length+(l.x?' 新片語':' 新字'))+(l.r.length?meta(l.r.length+' 複習','rev'):'')+(done?meta('已讀','neutral'):'')}</div></div></section>`
   const deck=`<section class="panel deck"><div class="flex between"><h3>${l.x?'本篇片語':'本篇單字'}</h3>${btn('lessonquiz',icon('quiz')+'練一下','mini tint')}</div>
   <div class="words">${ids.map(i=>btn('card:'+i,esc(C[i].w),(l.r.includes(i)?'old ':'')+(has('seen',i)?'checked':''),'data-id="'+i+'" lang="en"')).join('')}</div></section>`
-  root.innerHTML=`<div class="readwrap"><div class="reader"><aside class="aside">${cover}${deck}</aside>
+  root.innerHTML=`<div class="readwrap"><div id="review">${reviewBar()}</div><div class="reader"><aside class="aside">${cover}${deck}</aside>
   <div class="sheet"><div class="barline"><div class="flex">
   ${btn('levels','Level '+l.l+icon('down'),'tint levelpick')}
   ${btn('library',number+' / '+groups[l.l].length,'readcount','title="切換篇章"')}
@@ -475,7 +479,7 @@ function studyTags(i){
 function studyControl(i){
   const v=state.study[i], known=v?.[5]>0, dt=Study.localDate
   const lines=[['初次學習',v?.[0]],['最近讀過',v?.[1]],['最近查過',v?.[2]],['最近答對',v?.[3]],['最近答錯',v?.[4]],[known?'標為學會':'改回練習',Math.abs(v?.[5]||0)],['下次複習',state.memory[i]?.[1]]]
-  const history=lines.filter(a=>a[1]).map(([name,t])=>'<div class="flex between"><span>'+name+'</span><b>'+(name==='下次複習'&&t<=Date.now()?'現在可複習':dt(t))+'</b></div>').join('')
+  const history=lines.filter(a=>a[1]).map(([name,t])=>'<div class="flex between"><span>'+name+'</span><b>'+(name==='下次複習'&&Study.ready(t)?'現在可複習':dt(t))+'</b></div>').join('')
   return '<div class="studybar"><div class="flex between"><div><b>'+(known?'已學會':'還在學')+'</b><small>'+(v?.[0]===1?'先前紀錄':v?.[0]?'初次學習 '+dt(v[0]):'')+'</small></div>'+
     btn('master:'+i,icon(known?'refresh':'check')+(known?'再練習':'我學會了'),known?'outline':'tint','aria-pressed="'+known+'"')+'</div>'+
     '<details><summary>學習紀錄</summary><div class="studylog">'+history+'</div><small>讀過、查過或答題都會留下紀錄。「我學會了」由你自己勾選。遇到忘記的字，按「再練習」即可取消。</small></details></div>'
@@ -520,18 +524,18 @@ function merge(){
 
 const shuffle=list=>{let r=list.slice();for(let i=r.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]]}return r}
 function practice(){
-  const due=Object.keys(state.memory).filter(i=>state.memory[i][1]<=Date.now()).length
+  const due=Study.review(state).length
   const l=L[state.at]
   root.innerHTML=`<section class="panel qpanel stack">${head('單字小測驗','看英文或聽發音，選出文中的意思。')}
   <div class="chip">${btn('kind:0','看字選義','selected fill')+btn('kind:1','聽音選義','outline fill')}</div>
-  ${[['lesson','目前這篇',l.h],['due','到期複習',due+' 個'],['learnt','學過的字',Object.keys(state.study).length+' 個'],['master','已學會',studySummary().master+' 個'],['star','星號收藏',state.stars.length+' 個'],['seen','查過的字',state.seen.length+' 個'],['done','已讀故事','讀過的新字'],['level','Level '+lv,'隨機 10 題'],['phrase','Level '+lv+' 片語','隨機 10 題']].map(([k,t,d])=>btn('start:'+k,`<span class="fill">${t}</span><small>${esc(d)}</small>`+icon('next'),'choice')).join('')}
-  <small>答錯的字會留在「需要加強」並可立即重練。到期後答對，會依熟悉度隔 1、3、7、14、30、60 天再複習。提早多練不會把日期往後推。</small></section>`
+  ${[['lesson','目前這篇',l.h],['due','今天複習',due+' 個'],['learnt','學過的字',Object.keys(state.study).length+' 個'],['master','已學會',studySummary().master+' 個'],['star','星號收藏',state.stars.length+' 個'],['seen','查過的字',state.seen.length+' 個'],['done','已讀故事','讀過的新字'],['level','Level '+lv,'隨機 10 題'],['phrase','Level '+lv+' 片語','隨機 10 題']].map(([k,t,d])=>btn('start:'+k,`<span class="fill">${t}</span><small>${esc(d)}</small>`+icon('next'),'choice')).join('')}
+  <small>讀過或查過的字，隔天起會排進「今天複習」，一天補到 ${Study.dayGoal} 個。答錯的字會留在「需要加強」並可立即重練。到期後答對，會依熟悉度隔 1、3、7、14、30、60 天再複習。提早多練不會把日期往後推。</small></section>`
 }
 let kind=0
 function startQuiz(src){
-  const l=L[state.at],due=cardIds.filter(i=>state.memory[i]&&state.memory[i][1]<=Date.now())
-  let pool=({lesson:[...l.n,...l.r],learnt:cardIds.filter(i=>state.study[i]),master:cardIds.filter(i=>state.study[i]?.[5]>0),star:state.stars,due,seen:state.seen,done:state.done.flatMap(i=>L[i].n),level:cardIds.filter(i=>C[i].l===lv&&!C[i].x),phrase:cardIds.filter(i=>C[i].l===lv&&C[i].x),wrong:quiz?.wrong})[src]||[]
-  if(!pool.length){toast(src==='due'?'現在沒有到期的字，先讀篇故事吧。':'這組還沒有單字，先到故事裡看看。');return}
+  const l=L[state.at]
+  let pool=({lesson:[...l.n,...l.r],learnt:cardIds.filter(i=>state.study[i]),master:cardIds.filter(i=>state.study[i]?.[5]>0),star:state.stars,due:Study.review(state),seen:state.seen,done:state.done.flatMap(i=>L[i].n),level:cardIds.filter(i=>C[i].l===lv&&!C[i].x),phrase:cardIds.filter(i=>C[i].l===lv&&C[i].x),wrong:quiz?.wrong})[src]||[]
+  if(!pool.length){toast(src==='due'?'今天沒有要複習的字，先讀篇故事吧。':'這組還沒有單字，先到故事裡看看。');return}
   stop()
   const ids=shuffle(pool).slice(0,['lesson','wrong'].includes(src)?pool.length:10)
   const lesson=src==='lesson'?state.at:src==='wrong'?quiz?.lesson:undefined
@@ -542,9 +546,11 @@ function question(){
   const lookup=id=>reading(id,q.lesson)
   q.lock=false
   if(q.idx===q.ids.length){
+    const left=Study.review(state).length
     root.innerHTML=`<section class="panel qpanel stack center">${art(L[C[q.ids[0]].s])}
     <div class="eyebrow">這一輪完成了</div><h1>${q.ids.length-q.wrong.length} / ${q.ids.length} 答對</h1>
     ${q.wrong.length?`<div class="words flex wrap">${q.wrong.map(id=>btn('card:'+id,C[id].w,'tint')).join('')}</div>${btn('start:wrong','再練答錯的字','pri')}`:'<p>全部答對，今天的默契滿分！</p>'}
+    ${left?btn('start:due',`今天還有 ${left} 個字要複習`+icon('next'),q.wrong.length?'tint':'pri'):''}
     ${btn('home','回到故事','outline')+btn('quiz','選其他測驗','quiet')}</section>`
     return
   }
@@ -577,7 +583,7 @@ function answer(x){
   if(!correct)q.wrong.push(i)
   const past=state.memory[i],answered=Math.max(Date.now(),(past?.[2]||0)+1)
   // Extra practice before the due date keeps the current interval. Only a due review moves it on.
-  const early=correct&&past?.[0]>0&&past[1]>answered
+  const early=correct&&past?.[0]>0&&!Study.ready(past[1],answered)
   const streak=correct?early?past[0]:Math.min(6,(past?.[0]||0)+1):0
   Study.note(state,i,correct?3:4,answered)
   state.memory[i]=[streak,early?past[1]:answered+[0,1,3,7,14,30,60][streak]*86400000,answered];save()
@@ -691,7 +697,11 @@ document.addEventListener('keydown',e=>{
   if(quiz&&!quiz.lock&&quiz.idx<quiz.ids.length&&/^[1-4]$/.test(e.key))answer(quiz.opts[+e.key-1])
 })
 window.capyBack=()=>{if(modal.open)dismiss();else if(view!=='home')nav('home');else return false;return true}
-document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){stop();return}
+  // An app left open overnight has a new list in the morning.
+  const e=$('#review');if(e)e.innerHTML=reviewBar()
+})
 if(location.protocol!=='file:'){
   const webLink=document.createElement('link');webLink.rel='manifest';webLink.href='./manifest.webmanifest';document.head.append(webLink)
 }
