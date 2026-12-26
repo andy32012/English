@@ -1,7 +1,7 @@
 'use strict';
 const $=q=>document.querySelector(q), $$=q=>Array.from(document.querySelectorAll(q)), root=$('#app'), modal=$('#modal'), bar=$('#bar')
 const themes=['','保險奇遇','餐廳日常','辦公室','遊樂園','旅行誌','電玩世界','校園生活','一家人','運動場','偵探社','演藝圈','實驗室']
-const pos={n:'名詞',v:'動詞',adj:'形容詞',adv:'副詞',art:'冠詞',conj:'連接詞',pron:'代名詞',aux:'助動詞',prep:'介系詞'}
+const pos={n:'名詞',v:'動詞',adj:'形容詞',adv:'副詞',art:'冠詞',conj:'連接詞',pron:'代名詞',aux:'助動詞',prep:'介系詞',int:'感嘆詞',marker:'不定詞標記'}
 const paths={
   home:'M3 5q5-2 9 1 4-3 9-1v15q-5-2-9 1-4-3-9-1ZM12 6v15',
   library:'M4 4v16M8 4v16M12 4v16M16 5l5 14M4 8h4m-4 9h4',
@@ -129,16 +129,32 @@ function nativeSay(text,speed,done,run){
   u.lang='en-US';u.rate=.9*speed;u.onend=done;u.onerror=e=>{if(run===ticket&&!['canceled','interrupted'].includes(e.error)){toast('無法播放，請檢查裝置的媒體設定。');stop()}}
   window.speechSynthesis.speak(u)
 }
+// Keep the same card ID for progress. Definitions and example audio can vary by story.
+function reading(i,at){
+  const base=C[i],sense=base.senses?.[at]
+  return sense?{...base,...sense,k:[base.k[0],base.k[1],sense.audio]}:base
+}
+function cardAt(){
+  return view==='home'?state.at:view==='quiz'?quiz?.lesson:undefined
+}
+function otherReadings(i,c){
+  const base=C[i]
+  if(!base.senses)return ''
+  const readings=[base,...Object.values(base.senses)].filter(x=>x.s!==c.s)
+  return '<div class="variants"><div class="eyebrow">其他篇章的用法</div>'+readings.map(x=>
+    btn('open:'+x.s,'L'+L[x.s].id+' · '+esc(L[x.s].h)+icon('next'),'mini cardlink')+
+    '<p>'+pos[x.p]+' · '+esc(x.z)+'</p><small>'+esc(x.e)+'　'+esc(x.t)+'</small>').join('')+'</div>'
+}
 async function say(i,which=0,speed=1,run=null,after=()=>{}){
   if(run===null){stop();run=ticket}
-  const c=C[i]
+  const c=reading(i,cardAt())
   if(run!==ticket)return
   const speechKey=(speed<1?'slow:':'speak:')+i+(which?':'+which:'')
   $$('[data-do="'+speechKey+'"]').forEach(b=>{b.classList.add('audible');b.setAttribute('aria-busy','true')})
   const done=()=>{if(run===ticket){clearSound();$$('.playing').forEach(e=>e.classList.remove('playing'));after()}}
   const alt=which>=3?c.forms?.[Math.floor((which-3)/2)]:null
   const file=alt?alt.k[(which-3)%2]:c.k[which]
-  const label=alt?((which-3)%2?alt.e:alt.w):[c.w,c.b,c.e][which]
+  const label=alt?((which-3)%2?alt.e:alt.w):[c.w,c.focus||c.b,c.e][which]
   const src=file?audioPath(file):''
   let tried=false
   const fallback=()=>{if(tried||run!==ticket)return;tried=true;nativeSay(label,speed,done,run)}
@@ -294,19 +310,22 @@ function showForm(i,j){
 }
 function drawCard(i){
   focusWhich=0
-  const c=C[i],phrase=c.w.includes(' '),l=L[c.s],fav=has('stars',i),core=c.x?C[c.of]:c
-  const base=phrase?`<div class="example flex between"><div><div class="eyebrow">核心單字 · Level ${core.l}</div><p>${esc(c.b)} <span class="sound">${c.bipa}</span></p><div class="sub">${pos[core.p]} · ${esc(c.bz)}　音近 ${esc(c.bh)}</div>${c.x?btn('card:'+c.of,'看核心單字卡'+icon('next'),'mini tint top'):''}</div>${ib('speak:'+i+':1','volume','聽核心單字','tint')}</div>`:''
+  const c=reading(i,cardAt()),phrase=c.w.includes(' '),l=L[c.s],fav=has('stars',i),core=c.x?C[c.of]:c
+  const form=c.x?core.forms?.findIndex(f=>f.w===c.b):-1
+  const link=form>=0?'form:'+c.of+':'+form:'card:'+c.of
+  const focus=c.focus||c.b
+  const base=phrase?`<div class="example flex between"><div><div class="eyebrow">${c.focus?'片語中的用法':'核心單字'} · Level ${core.l}</div><p>${esc(focus)} <span class="sound">${c.bipa}</span></p><div class="sub">${pos[c.p]} · ${esc(c.bz)}　音近 ${esc(c.bh)}</div>${c.x?btn(link,(form>=0?'看同組詞形':c.focus?'查看原單字卡 · '+esc(c.b):'看核心單字卡')+icon('next'),'mini tint top'):''}</div>${ib('speak:'+i+':1','volume','聽核心單字','tint')}</div>`:''
   dialog(`<span class="eyebrow">Level ${c.l} · ${phrase?'片語與搭配':'單字卡'}</span>`,
   `<div class="stack">
   <div><div class="flex between"><h3 class="cardword" lang="en">${esc(c.w)}</h3>${ib('star:'+i,'star',fav?'移出收藏':'加入收藏',fav?'faved':'quiet',fav)}</div>
   <div class="sound">/${c.ipa}/</div>
   <div class="hints">${meta(state.hints[i]?.[0]?'我的音近':'音近','neutral')} <b>${esc(state.hints[i]?.[0]||c.hint)}</b> ${btn('editHint:'+i,'改記法','changeHint')}</div><small>諧音幫助記憶，發音請跟著英文聽。</small></div>
   <div class="flex">${btn('speak:'+i,icon('volume')+'正常發音','pri fill')+btn('slow:'+i,icon('slow')+'慢速聽','tint fill')}</div>
-  <div class="definition">${meta(phrase?'文中意思':pos[c.p]+' '+c.p+'.')}${esc(c.z)}</div>
+  <div class="definition">${meta(phrase?'文中意思':pos[c.p]+(c.p==='marker'?'':c.p==='int'?' interj.':' '+c.p+'.'))}${esc(c.z)}</div>
   ${base}
   <div class="example flex between"><div><div class="eyebrow">用法</div><p lang="en">${esc(c.e)}</p><div>${esc(c.t)}</div></div>${ib('speak:'+i+':2','volume','播放用法','outline')}</div>
-  ${studyControl(i)}${wordForms(i)}${morePhrases(i)}${storyLines(i)}
-  <small>${c.x?'延伸片語，不在原詞表。核心字':'原表'}　${esc(c.x?core.o:c.o)} · ${esc(c.ps)}　｜　PDF 第 ${c.page} 頁${c.w==='underlying'?'<br>這裡修飾 reason，作形容詞，意思是「根本的」。原表的詞性保留在上方。':''}</small>
+  ${otherReadings(i,c)}${studyControl(i)}${wordForms(i)}${morePhrases(i)}${storyLines(i)}
+  <small>${c.x?'延伸片語，原表核心字':'原表'}　${esc(c.x?core.o:c.o)} · ${esc(c.ps)}　｜　PDF 第 ${c.page} 頁${c.w==='underlying'?'<br>這裡修飾 reason，作形容詞，意思是「根本的」。':!c.x&&!c.ps.includes(c.p+'.')?'<br>上方字卡依本篇用法標示詞性，這裡保留原詞表的分類。':''}</small>
   ${view==='home'||view==='quiz'?btn('dismiss',icon('back')+'<span>'+(view==='home'?'回到故事 · '+esc(L[state.at].h):'回到測驗')+'</span>','cardlink backreader'):btn('open:'+c.s,'<span>首次出場 · '+esc(l.h)+'</span>'+icon('next'),'cardlink')}
   </div>`)
 }
@@ -338,8 +357,8 @@ function browse(){
   results()
 }
 const norm=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('’',"'")
-const wordSearch=C&&Object.fromEntries(cardIds.map(i=>[i,norm([C[i].o,C[i].w,C[i].b,C[i].z,C[i].bz,C[i].e,C[i].t,...(C[i].forms||[]).flatMap(x=>[x.w,x.z,x.e,x.t])].join(' '))]))
-const storySearch=L.map(l=>norm([l.id,l.h,...l.b.map(x=>typeof x==='number'?C[x].w+' '+C[x].z:x)].join(' ')))
+const wordSearch=C&&Object.fromEntries(cardIds.map(i=>[i,norm([C[i].o,C[i].w,C[i].b,C[i].z,C[i].bz,C[i].focus||'',C[i].e,C[i].t,...Object.values(C[i].senses||{}).flatMap(x=>[x.z,x.e,x.t]),...(C[i].forms||[]).flatMap(x=>[x.w,x.z,x.e,x.t])].join(' '))]))
+const storySearch=L.map((l,lIndex)=>norm([l.id,l.h,...l.b.map(x=>typeof x==='number'?C[x].w+' '+reading(x,lIndex).z:x)].join(' ')))
 function empty(t){return `<div class="panel empty">${icon('search')}<h3 class="top">${t}</h3></div>`}
 function tile(i){
   const l=L[i]
@@ -355,7 +374,7 @@ function wordrow(i){
     ${btn('card:'+i,`<b>${esc(c.w)}</b><small>L${c.l} · 片語 · ${esc(c.z)}　核心字 ${esc(c.b)}</small>${studyTags(i)}`,'text fill')}
     ${ib('star:'+i,'star',fav?'移出收藏':'加入收藏',fav?'faved':'quiet',fav)}</div>`
   return `<div class="wordrow">${ib('speak:'+i+':1','volume','聽 '+c.b,'tint')}
-  ${btn('card:'+i,`<b>${esc(c.o)}</b><small>L${c.l} · ${pos[c.p]} · ${esc(c.bz)}${c.w!==c.b?'　'+esc(c.w):''}</small>${studyTags(i)}`,'text fill')}
+  ${btn('card:'+i,`<b>${esc(c.o)}</b><small>L${c.l} · ${pos[c.p]} · ${esc(c.bz)}${Object.values(c.senses||{}).map(x=>'、'+esc(x.z)).join('')}${c.w!==c.b?'　'+esc(c.w):''}</small>${studyTags(i)}`,'text fill')}
   ${ib('star:'+i,'star',fav?'移出收藏':'加入收藏',fav?'faved':'quiet',fav)}</div>`
 }
 function results(){
@@ -515,10 +534,12 @@ function startQuiz(src){
   if(!pool.length){toast(src==='due'?'現在沒有到期的字，先讀篇故事吧。':'這組還沒有單字，先到故事裡看看。');return}
   stop()
   const ids=shuffle(pool).slice(0,['lesson','wrong'].includes(src)?pool.length:10)
-  quiz={ids,src,idx:0,wrong:[],lock:false,kind};view='quiz';toolbar();question();scrollTo(0,0)
+  const lesson=src==='lesson'?state.at:src==='wrong'?quiz?.lesson:undefined
+  quiz={ids,src,idx:0,wrong:[],lock:false,kind,lesson};view='quiz';toolbar();question();scrollTo(0,0)
 }
 function question(){
-  let q=quiz, i=q.ids[q.idx], c=C[i]
+  let q=quiz, i=q.ids[q.idx]
+  const lookup=id=>reading(id,q.lesson)
   q.lock=false
   if(q.idx===q.ids.length){
     root.innerHTML=`<section class="panel qpanel stack center">${art(L[C[q.ids[0]].s])}
@@ -528,12 +549,16 @@ function question(){
     return
   }
   // A random quiz takes wrong choices from the whole level, so answers cannot be guessed from the other questions.
+  const c=lookup(i)
   const near=cardIds.filter(t=>C[t].l===c.l&&!C[t].x===!c.x)
   const bad=[...shuffle(['lesson','wrong'].includes(q.src)?q.ids:near.filter(t=>C[t].p===c.p)),...shuffle(near)]
   let options=[i]
   for(const id of bad){
-    const d=C[id]
-    if(!options.some(x=>C[x].w.toLowerCase()===d.w.toLowerCase()||C[x].b===d.b||C[x].ipa===d.ipa||C[x].z.includes(d.z)||d.z.includes(C[x].z)||C[x].z.split(/[，、]/).some(z=>d.z.split(/[，、]/).includes(z))))options.push(id)
+    const d=lookup(id)
+    if(!options.some(x=>{
+      const t=lookup(x)
+      return t.w.toLowerCase()===d.w.toLowerCase()||t.b===d.b||t.ipa===d.ipa||t.z.includes(d.z)||d.z.includes(t.z)||t.z.split(/[，、]/).some(z=>d.z.split(/[，、]/).includes(z))
+    }))options.push(id)
     if(options.length===4)break
   }
   q.opts=shuffle(options)
@@ -542,13 +567,13 @@ function question(){
   <div class="center stack"><small>〈${esc(L[c.s].h)}〉中，${kind?'聽到的':'這個'}英文是什麼意思？</small>
   ${kind?'':`<h2 class="qitem" lang="en">${esc(c.w)}</h2>`}
   <div class="flex" style="justify-content:center">${btn('speak:'+i,icon('volume')+'聽發音','tint')+btn('slow:'+i,icon('slow')+'慢速','outline')}</div></div>
-  <div class="stack sm">${q.opts.map((x,j)=>btn('answer:'+x,`<span class="badge neutral">${'ABCD'[j]}</span>${esc(C[x].z)}`,'choice')).join('')}</div><div id="feedback" aria-live="polite"></div></section>`
+  <div class="stack sm">${q.opts.map((x,j)=>btn('answer:'+x,`<span class="badge neutral">${'ABCD'[j]}</span>${esc(lookup(x).z)}`,'choice')).join('')}</div><div id="feedback" aria-live="polite"></div></section>`
   if(kind)say(i)
 }
 function answer(x){
   const q=quiz;if(!q||q.lock||!q.opts.includes(x))return
   stop()
-  q.lock=true;const i=q.ids[q.idx],c=C[i],correct=x===i
+  q.lock=true;const i=q.ids[q.idx],c=reading(i,q.lesson),correct=x===i
   if(!correct)q.wrong.push(i)
   const past=state.memory[i],answered=Math.max(Date.now(),(past?.[2]||0)+1)
   // Extra practice before the due date keeps the current interval. Only a due review moves it on.
