@@ -5,7 +5,7 @@
 const here=self.registration.scope, root=new URL(here), prefix='capy-'+root.pathname+':', store=prefix+'files'
 const files=new Map([
  ["CMU-LICENSE.txt","bd4ce8e44170"],
- ["book.js","a67cfa0510fb"],
+ ["book.js","e2e32b4aad77"],
  ["capy-192.png","210d738adba2"],
  ["capy-512.png","d3f71a6f7dd4"],
  ["cloud.js","cf06adc346a6"],
