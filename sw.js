@@ -31,7 +31,7 @@ const files=new Map([
  ["life.webp","853cd3049c26"],
  ["manifest.webmanifest","813da0e18105"],
  ["maskable.png","fcd8c3f71127"],
- ["reader.js","a655f9a5d6d9"],
+ ["reader.js","48f46b146850"],
  ["study.js","4f8a57030ff6"],
  ["style.css","57d21fc045df"],
  ["town.webp","b23682dcbeec"]
