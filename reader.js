@@ -255,19 +255,21 @@ function sentenceAround(l,id,shown=esc(C[id].w)){
   let start='',end=''
   for(let i=mid-1;i>=0;i--){
     const part=seq[i]
-    if(typeof part==='number'){start=C[part].w+' '+start;continue}
+    if(typeof part==='number'){start=' '+C[part].w+' '+start;continue}
     let at=part.search(/[。！？][^。！？]*$/)
     if(at<0){start=part+start;continue}
     start=part.slice(at+1).replace(/^[」』]+/,'')+start;break
   }
   for(let i=mid+1;i<seq.length;i++){
     const part=seq[i]
-    if(typeof part==='number'){end+=' '+C[part].w;continue}
+    if(typeof part==='number'){end+=' '+C[part].w+' ';continue}
     const last=part.match(/^[^。！？]*[。！？][」』]*/)
     if(last){end+=last[0];break}
     end+=part
   }
-  return esc(start.trimStart())+'<mark lang="en">'+shown+'</mark>'+esc(end.trimEnd())
+  // English words get a space on each side, but not next to punctuation.
+  const tidy=s=>s.replace(/ *([「」『』《》（），。！？、；：…]) */g,'$1').replace(/ +/g,' ')
+  return esc(tidy(start).trimStart())+'<mark lang="en">'+shown+'</mark>'+esc(tidy(end).trimEnd())
 }
 function storyLines(id){
   const indices=appearances[id]
